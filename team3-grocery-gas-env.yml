@@ -16,3 +16,9 @@ dependencies:
   - scikit-learn=1.5.2
   - requests=2.32.3
   - openpyxl=3.1.5
+  - pip
+  - pip:
+      - fastapi==0.165.2
+      - uvicorn==0.56.0
+      - python-multipart==0.0.34
+      - streamlit==1.68.0

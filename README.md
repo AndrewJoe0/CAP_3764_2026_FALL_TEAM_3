@@ -26,6 +26,21 @@ Regression problem: predicting item price based on item type and date.
 - `data/` — raw dataset (`us_average_prices_monthly.csv`)
 - `notebooks/` — analysis notebooks (`data_collection.ipynb`, `02_eda.ipynb`, `03_linear_models.ipynb`, `04_tree_models.ipynb`) and `figures/` (report figures)
 - `src/` — reusable Python code (data loading, cleaning, evaluation)
+- `app/` — FastAPI prediction service
+- `models/` — locally trained model artifacts (ignored by Git)
 - `reports/` — executive summary report
 - `team3-grocery-gas-env.yml` — version-pinned Conda environment specification
+
+## Train the model and run the API
+
+From the repository root, with the project environment active:
+
+```bash
+python -m src.train_model
+uvicorn app.api:app --reload
+```
+
+The first command evaluates the model on the 2024+ holdout period, then trains and saves a final model using all available data. The model is stored at `models/rf_price_model.joblib` and is not committed. The API loads that file at startup, or trains it if it is missing. Open `http://127.0.0.1:8000/docs` to try the endpoints.
+
+The service provides `GET /health`, `GET /items`, `GET /model-info`, `POST /predict`, and `POST /predict_batch` (CSV upload with `item` and `date` columns). Use the exact item names returned by `/items`.
 
