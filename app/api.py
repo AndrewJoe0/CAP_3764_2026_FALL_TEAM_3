@@ -7,6 +7,7 @@ Run from the repository root:
 Interactive docs (try the endpoints in the browser): http://127.0.0.1:8000/docs
 """
 import io
+import csv
 from contextlib import asynccontextmanager
 from datetime import date as Date
 
@@ -102,28 +103,56 @@ async def predict_batch(file: UploadFile = File(...)):
     bundle = state["bundle"]
     raw = await file.read()
     try:
-        table = pd.read_csv(io.BytesIO(raw))
-    except Exception:
+        text = raw.decode("utf-8-sig")
+        reader = csv.reader(io.StringIO(text))
+        headers = next(reader, None)
+    except (UnicodeDecodeError, csv.Error):
         raise HTTPException(status_code=422, detail="Could not read the file as a CSV.")
-
-    table.columns = [str(c).strip().lower() for c in table.columns]
-    missing = {"item", "date"} - set(table.columns)
+    if not headers:
+        raise HTTPException(status_code=422, detail="The CSV is empty or has no header row.")
+    normalized = [str(column).strip().lower() for column in headers]
+    if len(set(normalized)) != len(normalized):
+        raise HTTPException(status_code=422, detail="The CSV has duplicate column names.")
+    missing = {"item", "date"} - set(normalized)
     if missing:
         raise HTTPException(
             status_code=422,
             detail=f"Missing column(s): {sorted(missing)}. The CSV needs 'item' and 'date'.",
         )
-    if table.empty:
+    rows = []
+    row_numbers = []
+    malformed_rows = []
+    try:
+        for row in reader:
+            row_number = reader.line_num
+            if not row or all(not str(value).strip() for value in row):
+                continue
+            if len(row) != len(headers):
+                malformed_rows.append(row_number)
+                continue
+            rows.append(row)
+            row_numbers.append(row_number)
+    except csv.Error:
+        raise HTTPException(status_code=422, detail="Could not read the file as a CSV.")
+    if malformed_rows:
+        raise HTTPException(
+            status_code=422,
+            detail=(f"Malformed CSV row(s): {malformed_rows[:10]}. "
+                    "Quote item names that contain commas."),
+        )
+    if not rows:
         raise HTTPException(status_code=422, detail="The CSV has no rows.")
+    table = pd.DataFrame(rows, columns=normalized)
+    table.index = row_numbers
 
     parsed_dates = pd.to_datetime(table["date"], errors="coerce")
-    bad_dates = [int(i) + 2 for i in table.index[parsed_dates.isna()]]  # +2 = spreadsheet row
+    bad_dates = [int(i) for i in table.index[parsed_dates.isna()]]
     if bad_dates:
         raise HTTPException(
             status_code=422, detail=f"Invalid date in CSV row(s): {bad_dates[:10]}"
         )
     known = set(bundle["items"])
-    bad_items = [int(i) + 2 for i, name in zip(table.index, table["item"]) if str(name) not in known]
+    bad_items = [int(i) for i, name in zip(table.index, table["item"]) if str(name) not in known]
     if bad_items:
         raise HTTPException(
             status_code=422,
