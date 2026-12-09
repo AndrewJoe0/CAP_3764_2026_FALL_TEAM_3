@@ -5,6 +5,12 @@ import io
 import pandas as pd
 import streamlit as st
 
+import sys
+from pathlib import Path
+
+# Make the repo root importable so `from app...` works with `streamlit run app/streamlit_app.py`
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from app.api_client import APIError, get_items, predict_batch
 
 
