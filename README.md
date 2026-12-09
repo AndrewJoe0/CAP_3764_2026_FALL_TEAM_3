@@ -25,10 +25,10 @@ Regression problem: predicting item price based on item type and date.
 
 - `data/` — raw dataset (`us_average_prices_monthly.csv`)
 - `notebooks/` — analysis notebooks (`data_collection.ipynb`, `02_eda.ipynb`, `03_linear_models.ipynb`, `04_tree_models.ipynb`) and `figures/` (report figures)
-- `src/` — reusable Python code (data loading, cleaning, evaluation)
-- `app/` — FastAPI prediction service
+- `src/` — reusable Python code (data loading, cleaning, evaluation, model training, baselines)
+- `app/` — FastAPI prediction service (`api.py`) and Streamlit web app (`streamlit_app.py`, `pages/`)
 - `models/` — locally trained model artifacts (ignored by Git)
-- `reports/` — executive summary report
+- `reports/` — final executive summary report (PDF) and per-item test metrics (`by_item_metrics.csv`)
 - `team3-grocery-gas-env.yml` — version-pinned Conda environment specification
 
 ## Train the model and run the API
@@ -60,3 +60,10 @@ streamlit run app/streamlit_app.py
 
 The browser opens the single-item prediction page. Use the **Batch predictions** page in the sidebar to upload a CSV containing `item` and `date` columns. Item names must match `/items` exactly; quote names containing commas. The interface sends requests to `http://127.0.0.1:8000` by default. Set `API_BASE_URL` to use a different API address.
 
+## Baselines and per-item evaluation
+
+```bash
+python -m src.baselines_and_by_item
+```
+
+Compares the Random Forest with a naive (last training price) and a seasonal-naive forecast on the 2024+ test period and writes per-item RMSE/MAE to `reports/by_item_metrics.csv`. The naive forecast has the lowest overall error (RMSE 0.690 vs 0.788 for Random Forest); Random Forest beats it on 21 of 64 items.
