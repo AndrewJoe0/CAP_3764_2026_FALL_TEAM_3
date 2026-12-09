@@ -22,3 +22,4 @@ dependencies:
       - uvicorn==0.56.0
       - python-multipart==0.0.34
       - streamlit==1.68.0
+      - pyarrow==17.0.0
