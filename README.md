@@ -44,3 +44,19 @@ The first command evaluates the model on the 2024+ holdout period, then trains a
 
 The service provides `GET /health`, `GET /items`, `GET /model-info`, `POST /predict`, and `POST /predict_batch` (CSV upload with `item` and `date` columns). Use the exact item names returned by `/items`.
 
+## Run the Streamlit app
+
+With the project environment active, open two terminals in the repository root. Start the API in the first terminal:
+
+```bash
+uvicorn app.api:app --reload
+```
+
+Start the user interface in the second terminal:
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+The browser opens the single-item prediction page. Use the **Batch predictions** page in the sidebar to upload a CSV containing `item` and `date` columns. Item names must match `/items` exactly; quote names containing commas. The interface sends requests to `http://127.0.0.1:8000` by default. Set `API_BASE_URL` to use a different API address.
+
