@@ -67,3 +67,28 @@ python -m src.baselines_and_by_item
 ```
 
 Compares the Random Forest with a naive (last training price) and a seasonal-naive forecast on the 2024+ test period and writes per-item RMSE/MAE to `reports/by_item_metrics.csv`. The naive forecast has the lowest overall error (RMSE 0.690 vs 0.788 for Random Forest); Random Forest beats it on 21 of 64 items.
+
+## Batch Prediction Testing
+
+The batch prediction interface supports CSV uploads, searchable item names, input validation, persistent prediction results, and downloadable CSV results.
+
+### Automated Integration Tests
+
+With the project Conda environment activated and the FastAPI server running, execute:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The integration tests cover:
+
+- Valid batch predictions
+- Unknown item names
+- Invalid dates
+- Missing required columns
+- Empty CSV files
+- Future-date prediction warnings
+
+All six integration tests passed.
+
+Manual browser testing also confirmed successful CSV uploads, prediction table rendering, CSV downloads, searchable item names, persistent prediction results, and invalid input handling.
